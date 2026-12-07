@@ -151,7 +151,7 @@ function getDeployKey(): string | undefined {
 }
 
 /**
- * The default command executor used by {@link setupSshKey}. Tests can pass
+ * The default command executor used by `setupSshKey`. Tests can pass
  * a different implementation to avoid invoking real `ssh-keyscan`,
  * `ssh-agent`, or `ssh-add` binaries.
  * @param command - The shell command to execute.
@@ -181,7 +181,7 @@ const defaultSshCommandRunner: SshCommandRunner = async (command, options) => {
  * await setupSshKey(process.env.DEPLOY_KEY ?? '');
  * ```
  */
-export async function setupSshKey(
+async function setupSshKey(
   deployKey: string,
   runCommand: SshCommandRunner = defaultSshCommandRunner,
 ): Promise<void> {
