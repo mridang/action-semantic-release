@@ -373,7 +373,7 @@ async function executeAction(
  * await run();
  * ```
  */
-export async function run(
+export async function runCheck(
   waiterFn?: () => Promise<void>,
   ghCtx = createContext(),
   sshCommandRunner: SshCommandRunner = defaultSshCommandRunner,
