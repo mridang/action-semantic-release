@@ -99,6 +99,14 @@ describe('waitForAllChecks', () => {
     workflowRuns = [];
   });
 
+  it('gives up at once when the timeout is zero', async () => {
+    givenChecks(check('release', 1, null), check('build', 1, null));
+
+    await expect(waitForAllChecks(ctxFor('push'), 'token', 0)).rejects.toThrow(
+      'Timed out waiting for check runs to complete.',
+    );
+  });
+
   it('requests every page of check runs', async () => {
     givenChecks(check('release', 1, null), check('build', 1));
 

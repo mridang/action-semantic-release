@@ -158,6 +158,31 @@ describe('run()', () => {
       )(),
   );
 
+  test.each(['abc', '0', '-5'])(
+    'rejects the invalid check timeout "%s"',
+    async (timeout) => {
+      await expect(
+        runAction(
+          {
+            'github-token': 'fake-token',
+            'wait-for-checks': 'false',
+            'check-timeout-minutes': timeout,
+          },
+          {
+            GITHUB_EVENT_NAME: 'push',
+            GITHUB_REF: 'refs/heads/master',
+            GITHUB_SHA: 'abc123',
+            GITHUB_REPOSITORY: 'user/repo',
+            GITHUB_TOKEN: '*******',
+            GITHUB_ACTIONS: null,
+          },
+        ),
+      ).rejects.toThrow(
+        'Invalid value for "check-timeout-minutes". Use a number above 0.',
+      );
+    },
+  );
+
   test('configures SSH deploy key when provided', async () =>
     withTemporaryDir(
       withGitRepo(
