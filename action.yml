@@ -23,6 +23,13 @@ inputs:
     required: false
     default: 'true'
 
+  check-timeout-minutes:
+    description: >
+      How many minutes to wait for the other status checks before the
+      release fails. Only used when wait-for-checks is true.
+    required: false
+    default: '20'
+
   working-directory:
     description: >
       The directory to search for semantic-release configuration files.

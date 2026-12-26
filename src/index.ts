@@ -22,7 +22,7 @@ import {
   summary,
   warning,
 } from '@actions/core';
-import waitForAllChecks from './waiter.js';
+import waitForAllChecks, { DEFAULT_CHECK_TIMEOUT_MINUTES } from './waiter.js';
 import { createLoaders } from './loaders.js';
 // eslint-disable-next-line e18e/ban-dependencies -- the action is built on cosmiconfig search and loader semantics, and lilconfig is not a drop-in replacement
 import type { CosmiconfigResult } from 'cosmiconfig';
@@ -110,6 +110,29 @@ function getWaitForChecks(): boolean {
   throw new Error(
     'Invalid value for "wait-for-checks". Use "true" or "false".',
   );
+}
+
+/**
+ * Retrieves the number of minutes to wait for the other checks.
+ * @returns The value of 'check-timeout-minutes', or the default when it is empty.
+ * @throws {Error} If the 'check-timeout-minutes' input is not a positive number.
+ * @example
+ * ```ts
+ * const minutes = getCheckTimeoutMinutes();
+ * ```
+ */
+function getCheckTimeoutMinutes(): number {
+  const raw = getInput('check-timeout-minutes').trim();
+  if (raw === '') {
+    return DEFAULT_CHECK_TIMEOUT_MINUTES;
+  }
+  const minutes = Number(raw);
+  if (!Number.isFinite(minutes) || minutes <= 0) {
+    throw new Error(
+      'Invalid value for "check-timeout-minutes". Use a number above 0.',
+    );
+  }
+  return minutes;
 }
 
 /**
@@ -316,6 +339,7 @@ async function executeAction(
   const githubToken = getGithubToken();
   const workingDirectory = getWorkingDirectory();
   const waitForChecks = getWaitForChecks();
+  const checkTimeoutMinutes = getCheckTimeoutMinutes();
   const deployKey = getDeployKey();
 
   if (deployKey) {
@@ -331,7 +355,9 @@ async function executeAction(
 
   if (waitForChecks) {
     startGroup('Waiting for checks to pass');
-    await (waiterFn ? waiterFn() : waitForAllChecks(ghCtx, githubToken));
+    await (waiterFn
+      ? waiterFn()
+      : waitForAllChecks(ghCtx, githubToken, checkTimeoutMinutes));
     endGroup();
   }
 

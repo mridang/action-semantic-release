@@ -48,6 +48,7 @@ jobs:
           ADDITIONAL_SECRET: ${{ secrets.MY_SECRET }}
         with:
           wait-for-checks: 'true' # Default is 'true'
+          check-timeout-minutes: '20' # Default is '20'
           working-directory: '.' # Default is '.'
           github-token: ${{ secrets.GITHUB_TOKEN }}
           allow-force-install: 'true' # Default is 'false'
@@ -59,6 +60,7 @@ This workflow is now configured to trigger a release on any commit to `main` (or
 
 - `github-token` (required): GitHub token used to authenticate API requests for checking status checks and publishing releases. This token is automatically made available to `semantic-release` plugins as the `GITHUB_TOKEN` environment variable, so you do not need to set it explicitly. If you do set the `GITHUB_TOKEN` environment variable in your workflow, the value provided by this input will take precedence. It is highly recommended to use `secrets.GITHUB_TOKEN`. For publishing to package registries, you might need a Personal Access Token (PAT) with elevated scopes, depending on your setup.
 - `wait-for-checks` (optional, default: `'true'`): Whether to wait for all required status checks to pass before running `semantic-release`. Set to `'false'` to disable this.
+- `check-timeout-minutes` (optional, default: `'20'`): How many minutes to wait for the other status checks before the release fails. Raise it when your test run takes longer. It is used only when `wait-for-checks` is `'true'`.
 - `working-directory` (optional, default: `'.'`) : The directory to search for `semantic-release` configuration files.
 - `allow-force-install` (optional, default: `'false'`): If `'true'`, allows the action to overwrite an existing package.json file and forces npm to install dependencies using the `--force` flag. This can be used to resolve conflicting peer dependency issues but should be used with caution as it may lead to a broken installation.
 - `deploy-key` (optional): SSH private key for deploy key authentication. When provided, Git operations will use SSH instead of HTTPS. The `github-token` is still required for GitHub API operations.

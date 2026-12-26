@@ -6,7 +6,7 @@ import { getOctokit } from '@actions/github';
 import { debug, info, warning } from '@actions/core';
 import type { context } from '@actions/github';
 
-const CHECK_TIMEOUT_MS = 20 * 60 * 1000;
+export const DEFAULT_CHECK_TIMEOUT_MINUTES = 20;
 const CHECK_INTERVAL_MS = 2 * 1000;
 const PASSING_CONCLUSIONS = new Set(['success', 'skipped', 'neutral']);
 
@@ -73,22 +73,24 @@ async function findExcludedSuites(
  * to correctly identify and bypass a deadlock caused by a custom job name.
  * @param ghCtx - The GitHub Actions context object.
  * @param token - The GitHub token for API authentication.
+ * @param timeoutMinutes - How long to wait for the checks before giving up.
  * @returns A Promise that resolves when all other check runs are successful.
  * @throws If any other check run fails or if the monitoring times out.
  * @example
  * ```ts
- * await waitForAllChecks(context, process.env.GITHUB_TOKEN ?? '');
+ * await waitForAllChecks(context, process.env.GITHUB_TOKEN ?? '', 90);
  * ```
  */
 export default async function waitForAllChecks(
   ghCtx: typeof context,
   token: string,
+  timeoutMinutes: number = DEFAULT_CHECK_TIMEOUT_MINUTES,
 ): Promise<void> {
   const octokit = getOctokit(token);
   const { owner, repo } = ghCtx.repo;
   const ref = ghCtx.sha;
   const selfIdentifier = ghCtx.job;
-  const deadline = Date.now() + CHECK_TIMEOUT_MS;
+  const deadline = Date.now() + timeoutMinutes * 60 * 1000;
 
   info(`Starting check run monitoring for ref ${ref}`);
   debug(`Identifying self as job ID: '${selfIdentifier}'`);
