@@ -282492,7 +282492,7 @@ function endGroup() {
  * @file Waits for the other GitHub check runs on the current commit to finish
  * successfully before the release is allowed to proceed.
  */
-const CHECK_TIMEOUT_MS = 20 * 60 * 1000;
+const DEFAULT_CHECK_TIMEOUT_MINUTES = 20;
 const CHECK_INTERVAL_MS = 2 * 1000;
 const PASSING_CONCLUSIONS = new Set(['success', 'skipped', 'neutral']);
 /**
@@ -282542,19 +282542,20 @@ async function findExcludedSuites(octokit, owner, repo, ref, allowedEvents) {
  * to correctly identify and bypass a deadlock caused by a custom job name.
  * @param ghCtx - The GitHub Actions context object.
  * @param token - The GitHub token for API authentication.
+ * @param timeoutMinutes - How long to wait for the checks before giving up.
  * @returns A Promise that resolves when all other check runs are successful.
  * @throws If any other check run fails or if the monitoring times out.
  * @example
  * ```ts
- * await waitForAllChecks(context, process.env.GITHUB_TOKEN ?? '');
+ * await waitForAllChecks(context, process.env.GITHUB_TOKEN ?? '', 90);
  * ```
  */
-async function waitForAllChecks(ghCtx, token) {
+async function waitForAllChecks(ghCtx, token, timeoutMinutes = DEFAULT_CHECK_TIMEOUT_MINUTES) {
     const octokit = getOctokit(token);
     const { owner, repo } = ghCtx.repo;
     const ref = ghCtx.sha;
     const selfIdentifier = ghCtx.job;
-    const deadline = Date.now() + CHECK_TIMEOUT_MS;
+    const deadline = Date.now() + timeoutMinutes * 60 * 1000;
     info(`Starting check run monitoring for ref ${ref}`);
     debug(`Identifying self as job ID: '${selfIdentifier}'`);
     const allowedEvents = new Set(['push', ghCtx.eventName]);
@@ -282881,6 +282882,26 @@ function getWaitForChecks() {
     throw new Error('Invalid value for "wait-for-checks". Use "true" or "false".');
 }
 /**
+ * Retrieves the number of minutes to wait for the other checks.
+ * @returns The value of 'check-timeout-minutes', or the default when it is empty.
+ * @throws {Error} If the 'check-timeout-minutes' input is not a positive number.
+ * @example
+ * ```ts
+ * const minutes = getCheckTimeoutMinutes();
+ * ```
+ */
+function getCheckTimeoutMinutes() {
+    const raw = getInput('check-timeout-minutes').trim();
+    if (raw === '') {
+        return DEFAULT_CHECK_TIMEOUT_MINUTES;
+    }
+    const minutes = Number(raw);
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+        throw new Error('Invalid value for "check-timeout-minutes". Use a number above 0.');
+    }
+    return minutes;
+}
+/**
  * Retrieves the boolean value for the 'allow-force-install' input.
  * @returns `true` if 'allow-force-install' is 'true' or empty, `false` if 'false'.
  * @throws {Error} If the 'allow-force-install' input is an invalid value.
@@ -283047,6 +283068,7 @@ async function executeAction(waiterFn, ghCtx, sshCommandRunner) {
     const githubToken = getGithubToken();
     const workingDirectory = getWorkingDirectory();
     const waitForChecks = getWaitForChecks();
+    const checkTimeoutMinutes = getCheckTimeoutMinutes();
     const deployKey = getDeployKey();
     if (deployKey) {
         startGroup('Configuring SSH authentication');
@@ -283059,7 +283081,7 @@ async function executeAction(waiterFn, ghCtx, sshCommandRunner) {
     const config = requireConfig(await explorer.search(workingDirectory));
     if (waitForChecks) {
         startGroup('Waiting for checks to pass');
-        await (waitForAllChecks(ghCtx, githubToken));
+        await (waitForAllChecks(ghCtx, githubToken, checkTimeoutMinutes));
         endGroup();
     }
     startGroup('Running semantic-release');
